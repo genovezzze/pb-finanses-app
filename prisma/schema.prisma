@@ -1,0 +1,141 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserRole {
+  admin
+  menedzers
+  darbinieks
+  klients
+}
+
+enum DocumentStatus {
+  sanemts
+  atpazits
+  neskaidrs
+  iespejams_duplikats
+  gatavs_importam
+  apstiprinats
+  noraidits
+}
+
+enum DocumentType {
+  rekins
+  kreditrekins
+  pavadzime
+  ligums
+  cits
+}
+
+enum DocumentDirection {
+  debitors
+  kreditors
+}
+
+model UserProfile {
+  id        String   @id @default(cuid())
+  name      String
+  role      UserRole
+  email     String   @unique
+  password  String
+  createdAt DateTime @default(now()) @map("created_at")
+
+  assignedDocuments Document[] @relation("AssignedAccountant")
+  statusHistory     DocumentStatusHistory[]
+
+  @@map("users_profiles")
+}
+
+model Client {
+  id                    String   @id @default(cuid())
+  name                  String
+  regNumber             String   @unique @map("reg_number")
+  vatNumber             String   @map("vat_number")
+  assignedAccountantId  String   @map("assigned_accountant_id")
+  assignedAccountantName String  @map("assigned_accountant_name")
+  email                 String?
+  phone                 String?
+  createdAt             DateTime @default(now()) @map("created_at")
+
+  documents Document[]
+
+  @@map("clients")
+}
+
+model Company {
+  id        String   @id @default(cuid())
+  name      String
+  regNumber String   @unique @map("reg_number")
+  vatNumber String?  @map("vat_number")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("companies")
+}
+
+model Document {
+  id                     String            @id @default(cuid())
+  fileName               String            @map("file_name")
+  clientId               String            @map("client_id")
+  clientName             String            @map("client_name")
+  documentType           DocumentType      @map("document_type")
+  direction              DocumentDirection
+  documentNumber         String            @map("document_number")
+  date                   String
+  supplier               String
+  receiver               String
+  regNumber              String            @map("reg_number")
+  vatNumber              String            @map("vat_number")
+  amountWithoutVat       Float             @map("amount_without_vat")
+  vatAmount              Float             @map("vat_amount")
+  totalAmount            Float             @map("total_amount")
+  currency               String            @default("EUR")
+  status                 DocumentStatus    @default(sanemts)
+  assignedAccountantId   String            @map("assigned_accountant_id")
+  assignedAccountantName String            @map("assigned_accountant_name")
+  notes                  String?
+  fileUrl                String?           @map("file_url")
+  fileStorageKey         String?           @map("file_storage_key")
+  fileType               String?           @map("file_type")
+  fileSize               Int?              @map("file_size")
+  uploadedAt             DateTime          @default(now()) @map("uploaded_at")
+  updatedAt              DateTime          @updatedAt @map("updated_at")
+
+  client        Client                  @relation(fields: [clientId], references: [id])
+  accountant    UserProfile             @relation("AssignedAccountant", fields: [assignedAccountantId], references: [id])
+  fields        DocumentField[]
+  statusHistory DocumentStatusHistory[]
+
+  @@map("documents")
+}
+
+model DocumentField {
+  id         String   @id @default(cuid())
+  documentId String   @map("document_id")
+  fieldName  String   @map("field_name")
+  fieldValue String   @map("field_value")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  document Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@map("document_fields")
+}
+
+model DocumentStatusHistory {
+  id          String         @id @default(cuid())
+  documentId  String         @map("document_id")
+  oldStatus   DocumentStatus? @map("old_status")
+  newStatus   DocumentStatus  @map("new_status")
+  changedById String         @map("changed_by_id")
+  changedByName String       @map("changed_by_name")
+  comment     String?
+  changedAt   DateTime       @default(now()) @map("changed_at")
+
+  document  Document    @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  changedBy UserProfile @relation(fields: [changedById], references: [id])
+
+  @@map("document_status_history")
+}
