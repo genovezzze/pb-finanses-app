@@ -43,6 +43,54 @@ pb-finanses-app/
 
 ---
 
+## Testa datu pārvaldība
+
+### Notīrīt demo dokumentus caur UI
+
+1. Piesakieties kā **admin** (`admin@pbfinanses.lv`) vai **menedžers** (`maris@pbfinanses.lv`)
+2. Atveriet **Iestatījumi** (kreisā izvēlne, apakšā)
+3. Ritiniet uz leju līdz sadaļai **"Testa dati"**
+4. Nospiediet pogu **"Notīrīt"**
+5. Apstipriniet ar modālajā logā **"Notīrīt dokumentus"**
+6. Dashboard un dokumentu saraksts atjaunosies automātiski — dokumentu skaits kļūs 0
+
+### Notīrīt demo dokumentus caur API
+
+```bash
+curl -X POST http://localhost:3000/api/admin/clear-demo-documents \
+  -H "Cookie: next-auth.session-token=<jūsu_token>"
+```
+
+Atbilde (panākumi):
+```json
+{ "ok": true, "deletedDocuments": 12, "deletedFields": 0, "deletedHistory": 0 }
+```
+
+### Atjaunot demo dokumentus
+
+Lai atgrieztu demo datus pēc notīrīšanas:
+
+```bash
+# Atjauno tikai dokumentus (lietotāji/klienti netiek skarti)
+npm run seed:documents
+
+# Atjauno visu (lietotāji + klienti + dokumenti, RESET DB)
+npm run db:seed
+```
+
+### Kas tiek dzēsts / kas paliek
+
+| Dati | Notīrīt demo | db:seed (full reset) |
+|------|:---:|:---:|
+| Dokumenti | ✅ dzēsti | ✅ dzēsti + atkārtoti pievienoti |
+| Dokumentu lauki | ✅ dzēsti | ✅ dzēsti |
+| Statusa vēsture | ✅ dzēsta | ✅ dzēsta |
+| Lietotāji | ❌ saglabāti | ✅ atiestatīti |
+| Klienti | ❌ saglabāti | ✅ atiestatīti |
+| Uzņēmumi | ❌ saglabāti | ✅ atiestatīti |
+
+---
+
 ## Mock dati
 
 Visi demo dati atrodas `data/mockData.ts`:

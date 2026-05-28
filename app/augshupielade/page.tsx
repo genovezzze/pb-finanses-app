@@ -1,9 +1,12 @@
 'use client';
 
 import { useState, useRef } from 'react';
+import { useSession } from 'next-auth/react';
 import TopBar from '../../components/layout/TopBar';
+import AccessDenied from '../../components/ui/AccessDenied';
 import { useApp } from '../../context/AppContext';
 import { DocumentType, DocumentDirection, PBDocument } from '../../types/types';
+import { UserRole } from '../../types/types';
 
 function uploadWithProgress(
   formData: FormData,
@@ -30,7 +33,19 @@ function uploadWithProgress(
 }
 
 export default function AugshupieladePage() {
+  const { data: session } = useSession();
+  const role = session?.user?.role as UserRole | undefined;
+
   const { clients, refreshDocuments } = useApp();
+
+  if (session && role === 'klients') {
+    return (
+      <div className="flex flex-col">
+        <TopBar title="Augšupielāde" subtitle="" />
+        <AccessDenied message="Klientiem nav atļauts augšupielādēt dokumentus." />
+      </div>
+    );
+  }
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [selectedFile, setSelectedFile] = useState<File | null>(null);

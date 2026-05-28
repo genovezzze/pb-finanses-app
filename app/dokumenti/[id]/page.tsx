@@ -3,16 +3,21 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
+import { useSession } from 'next-auth/react';
 import TopBar from '../../../components/layout/TopBar';
 import StatusBadge from '../../../components/ui/StatusBadge';
 import Modal from '../../../components/ui/Modal';
 import { useApp } from '../../../context/AppContext';
-import { DocumentStatus, STATUS_LABELS } from '../../../types/types';
+import { DocumentStatus, STATUS_LABELS, UserRole } from '../../../types/types';
 import { checkForDuplicate, formatCurrency, formatDate, generateJumisExport } from '../../../utils/duplicateCheck';
 import { PBDocument } from '../../../types/types';
 
 export default function DocumentDetailPage() {
   const { id } = useParams<{ id: string }>();
+  const { data: session } = useSession();
+  const role = session?.user?.role as UserRole | undefined;
+  const isReadOnly = role === 'klients';
+
   const { getDocumentById, documents, updateDocument, updateDocumentStatus } = useApp();
 
   const doc = useMemo(() => getDocumentById(id), [id, getDocumentById]);
@@ -77,22 +82,25 @@ export default function DocumentDetailPage() {
 
   const InputField = ({ label, field, type = 'text', disabled = false }: {
     label: string; field: keyof PBDocument; type?: string; disabled?: boolean;
-  }) => (
-    <div>
-      <label className="block text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-1">{label}</label>
-      <input
-        type={type}
-        value={String((editData[field] !== undefined ? editData[field] : doc[field]) ?? '')}
-        onChange={(e) => handleChange(field, type === 'number' ? parseFloat(e.target.value) || 0 : e.target.value)}
-        disabled={disabled}
-        className={`w-full px-3 py-2 text-sm border rounded-xl outline-none transition-all ${
-          disabled
-            ? 'bg-gray-50 dark:bg-gray-800 text-gray-500 dark:text-gray-500 border-gray-100 dark:border-gray-700 cursor-not-allowed'
-            : 'bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-brand-light focus:border-transparent hover:border-brand-light'
-        }`}
-      />
-    </div>
-  );
+  }) => {
+    const isDisabled = disabled || isReadOnly;
+    return (
+      <div>
+        <label className="block text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-1">{label}</label>
+        <input
+          type={type}
+          value={String((editData[field] !== undefined ? editData[field] : doc[field]) ?? '')}
+          onChange={(e) => handleChange(field, type === 'number' ? parseFloat(e.target.value) || 0 : e.target.value)}
+          disabled={isDisabled}
+          className={`w-full px-3 py-2 text-sm border rounded-xl outline-none transition-all ${
+            isDisabled
+              ? 'bg-gray-50 dark:bg-gray-800 text-gray-500 dark:text-gray-500 border-gray-100 dark:border-gray-700 cursor-not-allowed'
+              : 'bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-brand-light focus:border-transparent hover:border-brand-light'
+          }`}
+        />
+      </div>
+    );
+  };
 
   return (
     <div className="flex flex-col">
@@ -143,12 +151,14 @@ export default function DocumentDetailPage() {
                 )}
               </p>
             </div>
-            <button
-              onClick={() => handleStatusChange('iespejams_duplikats')}
-              className="text-xs bg-brand-dark text-white px-3 py-1.5 rounded-lg font-medium hover:bg-brand-mid transition-colors flex-shrink-0"
-            >
-              Atzīmēt kā dublikātu
-            </button>
+            {!isReadOnly && (
+              <button
+                onClick={() => handleStatusChange('iespejams_duplikats')}
+                className="text-xs bg-brand-dark text-white px-3 py-1.5 rounded-lg font-medium hover:bg-brand-mid transition-colors flex-shrink-0"
+              >
+                Atzīmēt kā dublikātu
+              </button>
+            )}
           </div>
         )}
 
@@ -221,30 +231,33 @@ export default function DocumentDetailPage() {
               </div>
             </div>
 
-            {/* Status change */}
-            <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-card border border-gray-100 dark:border-gray-800 p-5">
-              <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-3">Mainīt statusu</h3>
-              <div className="grid grid-cols-2 gap-2">
-                {(['sanemts', 'atpazits', 'neskaidrs', 'gatavs_importam', 'apstiprinats', 'noraidits'] as DocumentStatus[]).map((s) => (
-                  <button
-                    key={s}
-                    onClick={() => handleStatusChange(s)}
-                    className={`px-2 py-2 rounded-xl text-xs font-medium transition-all border ${
-                      (editData.status || doc.status) === s
-                        ? 'bg-brand-dark text-white border-brand-dark shadow-sm'
-                        : 'bg-gray-50 dark:bg-gray-800 text-gray-600 dark:text-gray-400 border-gray-100 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-700'
-                    }`}
-                  >
-                    {STATUS_LABELS[s]}
-                  </button>
-                ))}
+            {/* Status change — hidden for klients */}
+            {!isReadOnly && (
+              <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-card border border-gray-100 dark:border-gray-800 p-5">
+                <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-3">Mainīt statusu</h3>
+                <div className="grid grid-cols-2 gap-2">
+                  {(['sanemts', 'atpazits', 'neskaidrs', 'gatavs_importam', 'apstiprinats', 'noraidits'] as DocumentStatus[]).map((s) => (
+                    <button
+                      key={s}
+                      onClick={() => handleStatusChange(s)}
+                      className={`px-2 py-2 rounded-xl text-xs font-medium transition-all border ${
+                        (editData.status || doc.status) === s
+                          ? 'bg-brand-dark text-white border-brand-dark shadow-sm'
+                          : 'bg-gray-50 dark:bg-gray-800 text-gray-600 dark:text-gray-400 border-gray-100 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-700'
+                      }`}
+                    >
+                      {STATUS_LABELS[s]}
+                    </button>
+                  ))}
+                </div>
               </div>
-            </div>
+            )}
           </div>
 
           {/* Right */}
           <div className="lg:col-span-3 space-y-4">
-            {/* Action buttons */}
+            {/* Action buttons — hidden for klients */}
+            {!isReadOnly && (
             <div className="flex flex-wrap gap-2">
               <button onClick={() => handleStatusChange('apstiprinats')}
                 className="flex items-center gap-1.5 px-4 py-2 bg-brand-dark text-white text-sm font-medium rounded-xl hover:bg-brand-mid transition-colors">
@@ -275,6 +288,7 @@ export default function DocumentDetailPage() {
                 Sagatavot eksportam
               </button>
             </div>
+            )}
 
             {/* Document data card */}
             <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-card border border-gray-100 dark:border-gray-800 p-5">
@@ -354,7 +368,7 @@ export default function DocumentDetailPage() {
                 </div>
               </div>
 
-              {isEdited && (
+              {isEdited && !isReadOnly && (
                 <div className="mt-4 flex items-center justify-end gap-2">
                   <button onClick={() => { setEditData({ ...doc }); setIsEdited(false); }}
                     className="px-4 py-2 text-sm text-gray-600 dark:text-gray-400 border border-gray-200 dark:border-gray-700 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors">
@@ -364,6 +378,14 @@ export default function DocumentDetailPage() {
                     className="px-4 py-2 text-sm bg-brand-dark text-white rounded-xl font-medium hover:bg-brand-mid transition-colors">
                     Saglabāt izmaiņas
                   </button>
+                </div>
+              )}
+              {isReadOnly && (
+                <div className="mt-4 flex items-center gap-2 text-xs text-gray-400 dark:text-gray-500">
+                  <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m0 0v2m0-2h2m-2 0H10m2-7a1 1 0 10-2 0v3a1 1 0 102 0V8z" />
+                  </svg>
+                  Skatīšanās režīms — rediģēšana nav atļauta
                 </div>
               )}
             </div>

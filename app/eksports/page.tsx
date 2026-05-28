@@ -2,13 +2,28 @@
 
 import { useState, useMemo } from 'react';
 import Link from 'next/link';
+import { useSession } from 'next-auth/react';
 import TopBar from '../../components/layout/TopBar';
 import StatusBadge from '../../components/ui/StatusBadge';
 import Modal from '../../components/ui/Modal';
+import AccessDenied from '../../components/ui/AccessDenied';
 import { useApp } from '../../context/AppContext';
 import { formatCurrency, formatDate, generateJumisExport } from '../../utils/duplicateCheck';
+import { UserRole } from '../../types/types';
 
 export default function EksportsPage() {
+  const { data: session } = useSession();
+  const role = session?.user?.role as UserRole | undefined;
+
+  if (session && role === 'klients') {
+    return (
+      <div className="flex flex-col">
+        <TopBar title="Eksports" subtitle="" />
+        <AccessDenied message="Klientiem nav piekļuves eksporta sadaļai." />
+      </div>
+    );
+  }
+
   const { getFilteredDocuments, updateDocumentStatus, exportAllJson } = useApp();
   const allDocs = useMemo(() => getFilteredDocuments(), [getFilteredDocuments]);
 

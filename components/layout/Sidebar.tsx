@@ -2,11 +2,21 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useSession } from 'next-auth/react';
+import { UserRole } from '../../types/types';
 
-const navItems = [
+type NavItem = {
+  href: string;
+  label: string;
+  roles: UserRole[];
+  icon: React.ReactNode;
+};
+
+const navItems: NavItem[] = [
   {
     href: '/',
     label: 'Pārskats',
+    roles: ['admin', 'menedzers', 'darbinieks', 'klients'],
     icon: (
       <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
@@ -17,6 +27,7 @@ const navItems = [
   {
     href: '/dokumenti',
     label: 'Dokumenti',
+    roles: ['admin', 'menedzers', 'darbinieks', 'klients'],
     icon: (
       <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
@@ -27,6 +38,7 @@ const navItems = [
   {
     href: '/augshupielade',
     label: 'Augšupielāde',
+    roles: ['admin', 'menedzers', 'darbinieks'],
     icon: (
       <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
@@ -37,6 +49,7 @@ const navItems = [
   {
     href: '/klienti',
     label: 'Klienti',
+    roles: ['admin', 'menedzers', 'darbinieks'],
     icon: (
       <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
@@ -47,6 +60,7 @@ const navItems = [
   {
     href: '/eksports',
     label: 'Eksports',
+    roles: ['admin', 'menedzers', 'darbinieks'],
     icon: (
       <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
@@ -57,6 +71,7 @@ const navItems = [
   {
     href: '/iestatijumi',
     label: 'Iestatījumi',
+    roles: ['admin', 'menedzers', 'darbinieks', 'klients'],
     icon: (
       <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
@@ -68,8 +83,21 @@ const navItems = [
   },
 ];
 
+const ROLE_LABELS: Record<UserRole, string> = {
+  admin: 'Administrators',
+  menedzers: 'Menedžers',
+  darbinieks: 'Grāmatvedis',
+  klients: 'Klients',
+};
+
 export default function Sidebar() {
   const pathname = usePathname();
+  const { data: session } = useSession();
+  const role = session?.user?.role as UserRole | undefined;
+
+  const visible = role
+    ? navItems.filter((item) => item.roles.includes(role))
+    : navItems;
 
   return (
     <aside className="fixed top-0 left-0 h-full w-64 bg-brand-dark dark:bg-gray-900 flex flex-col z-30 shadow-xl dark:border-r dark:border-gray-800">
@@ -92,7 +120,7 @@ export default function Sidebar() {
       {/* Navigation */}
       <nav className="flex-1 px-3 py-4 space-y-0.5 overflow-y-auto">
         <p className="text-white/30 text-xs font-semibold uppercase tracking-wider px-3 mb-2">Galvenā izvēlne</p>
-        {navItems.map((item) => {
+        {visible.map((item) => {
           const isActive = pathname === item.href ||
             (item.href !== '/' && pathname.startsWith(item.href));
           return (
@@ -117,18 +145,22 @@ export default function Sidebar() {
         })}
       </nav>
 
-      {/* Footer */}
+      {/* Footer — current user */}
       <div className="px-4 py-4 border-t border-white/10 dark:border-gray-800">
         <div className="flex items-center gap-2 px-2">
-          <div className="w-7 h-7 rounded-full bg-white/15 flex items-center justify-center">
+          <div className="w-7 h-7 rounded-full bg-white/15 flex items-center justify-center flex-shrink-0">
             <svg className="w-4 h-4 text-white/70" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
                 d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
             </svg>
           </div>
           <div className="flex-1 min-w-0">
-            <p className="text-white/80 text-xs font-medium truncate">PB Finanses</p>
-            <p className="text-white/40 text-xs">MVP v0.1</p>
+            <p className="text-white/80 text-xs font-medium truncate">
+              {session?.user?.name ?? 'PB Finanses'}
+            </p>
+            <p className="text-white/40 text-xs">
+              {role ? ROLE_LABELS[role] : 'MVP v0.1'}
+            </p>
           </div>
         </div>
       </div>

@@ -22,18 +22,20 @@ async function main() {
   await prisma.documentStatusHistory.deleteMany();
   await prisma.documentField.deleteMany();
   await prisma.document.deleteMany();
+  // unlink clients from users before deleting
+  await prisma.userProfile.updateMany({ data: { clientProfileId: null } });
   await prisma.client.deleteMany();
   await prisma.company.deleteMany();
   await prisma.userProfile.deleteMany();
 
   // Users
-  const u1 = await prisma.userProfile.create({
+  await prisma.userProfile.create({
     data: {
       id: 'u1', name: 'Administrators', role: 'admin',
       email: 'admin@pbfinanses.lv', password: await hash('Parole123!'),
     },
   });
-  const u2 = await prisma.userProfile.create({
+  await prisma.userProfile.create({
     data: {
       id: 'u2', name: 'Māris Ozols', role: 'menedzers',
       email: 'maris@pbfinanses.lv', password: await hash('Parole123!'),
@@ -49,12 +51,6 @@ async function main() {
     data: {
       id: 'u4', name: 'Agris Kalniņš', role: 'darbinieks',
       email: 'agris@pbfinanses.lv', password: await hash('Parole123!'),
-    },
-  });
-  await prisma.userProfile.create({
-    data: {
-      id: 'u5', name: 'Klients Demo', role: 'klients',
-      email: 'klients@example.lv', password: await hash('Parole123!'),
     },
   });
 
@@ -92,6 +88,22 @@ async function main() {
       id: 'c5', name: 'SIA Amber Group', regNumber: '40003567890',
       vatNumber: 'LV40003567890', assignedAccountantId: u3.id,
       assignedAccountantName: u3.name, email: 'info@ambergroup.lv', phone: '+371 67 567 890',
+    },
+  });
+
+  // Klients users — linked to specific clients
+  await prisma.userProfile.create({
+    data: {
+      id: 'u5', name: 'Baltic Trade Klients', role: 'klients',
+      email: 'klients@baltictrade.lv', password: await hash('Parole123!'),
+      clientProfileId: c1.id,
+    },
+  });
+  await prisma.userProfile.create({
+    data: {
+      id: 'u6', name: 'Nord Logistics Klients', role: 'klients',
+      email: 'klients@nordlogistics.lv', password: await hash('Parole123!'),
+      clientProfileId: c2.id,
     },
   });
 
@@ -240,14 +252,15 @@ async function main() {
   }
 
   await pool.end();
-  console.log(`✓ Izveidoti: 5 lietotāji, 5 klienti, 9 uzņēmumi, ${docs.length} dokumenti`);
+  console.log(`✓ Izveidoti: 6 lietotāji, 5 klienti, 9 uzņēmumi, ${docs.length} dokumenti`);
   console.log('');
   console.log('Pieteikšanās dati:');
-  console.log('  admin@pbfinanses.lv    / Parole123!  (admin)');
-  console.log('  maris@pbfinanses.lv    / Parole123!  (menedzers)');
-  console.log('  liga@pbfinanses.lv     / Parole123!  (darbinieks)');
-  console.log('  agris@pbfinanses.lv    / Parole123!  (darbinieks)');
-  console.log('  klients@example.lv     / Parole123!  (klients)');
+  console.log('  admin@pbfinanses.lv          / Parole123!  (admin)');
+  console.log('  maris@pbfinanses.lv          / Parole123!  (menedzers)');
+  console.log('  liga@pbfinanses.lv           / Parole123!  (darbinieks)');
+  console.log('  agris@pbfinanses.lv          / Parole123!  (darbinieks)');
+  console.log('  klients@baltictrade.lv       / Parole123!  (klients → SIA Baltic Trade)');
+  console.log('  klients@nordlogistics.lv     / Parole123!  (klients → SIA Nord Logistics)');
 }
 
 main().catch((e) => { console.error(e); process.exit(1); });

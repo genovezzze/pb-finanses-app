@@ -37,31 +37,35 @@ enum DocumentDirection {
 }
 
 model UserProfile {
-  id        String   @id @default(cuid())
-  name      String
-  role      UserRole
-  email     String   @unique
-  password  String
-  createdAt DateTime @default(now()) @map("created_at")
+  id              String   @id @default(cuid())
+  name            String
+  role            UserRole
+  email           String   @unique
+  password        String
+  clientProfileId String?  @map("client_profile_id")
+  createdAt       DateTime @default(now()) @map("created_at")
 
-  assignedDocuments Document[] @relation("AssignedAccountant")
+  clientProfile     Client?                  @relation("ClientUser", fields: [clientProfileId], references: [id])
+  assignedDocuments Document[]               @relation("AssignedAccountant")
   statusHistory     DocumentStatusHistory[]
+  auditLogs         SecurityAuditLog[]
 
   @@map("users_profiles")
 }
 
 model Client {
-  id                    String   @id @default(cuid())
-  name                  String
-  regNumber             String   @unique @map("reg_number")
-  vatNumber             String   @map("vat_number")
-  assignedAccountantId  String   @map("assigned_accountant_id")
-  assignedAccountantName String  @map("assigned_accountant_name")
-  email                 String?
-  phone                 String?
-  createdAt             DateTime @default(now()) @map("created_at")
+  id                     String   @id @default(cuid())
+  name                   String
+  regNumber              String   @unique @map("reg_number")
+  vatNumber              String   @map("vat_number")
+  assignedAccountantId   String   @map("assigned_accountant_id")
+  assignedAccountantName String   @map("assigned_accountant_name")
+  email                  String?
+  phone                  String?
+  createdAt              DateTime @default(now()) @map("created_at")
 
-  documents Document[]
+  documents    Document[]
+  userProfiles UserProfile[] @relation("ClientUser")
 
   @@map("clients")
 }
@@ -122,6 +126,20 @@ model DocumentField {
   document Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
 
   @@map("document_fields")
+}
+
+model SecurityAuditLog {
+  id         String   @id @default(cuid())
+  userId     String   @map("user_id")
+  action     String
+  resource   String
+  resourceId String?  @map("resource_id")
+  details    String?
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  user UserProfile @relation(fields: [userId], references: [id])
+
+  @@map("security_audit_logs")
 }
 
 model DocumentStatusHistory {

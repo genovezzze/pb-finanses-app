@@ -127,7 +127,30 @@ export default function DokumentiPage() {
           </div>
         </div>
 
-        {/* Table */}
+        {/* Empty state — no documents at all */}
+        {allDocs.length === 0 && (
+          <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-card border border-gray-100 dark:border-gray-800 p-12 text-center">
+            <div className="w-16 h-16 bg-brand-pale dark:bg-brand-dark/20 rounded-2xl flex items-center justify-center mx-auto mb-4">
+              <svg className="w-8 h-8 text-brand-dark dark:text-brand-light" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+              </svg>
+            </div>
+            <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-1">Dokumentu vēl nav</h3>
+            <p className="text-sm text-gray-400 dark:text-gray-500 mb-6">
+              Augšupielādējiet pirmo dokumentu, lai sāktu apstrādi.
+            </p>
+            <Link href="/augshupielade"
+              className="inline-flex items-center gap-2 px-5 py-2.5 bg-brand-dark text-white text-sm font-semibold rounded-xl hover:bg-brand-mid transition-colors">
+              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+              </svg>
+              Augšupielādēt dokumentu
+            </Link>
+          </div>
+        )}
+
+        {/* Table — only when there are documents */}
+        {allDocs.length > 0 && (
         <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-card border border-gray-100 dark:border-gray-800 overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
@@ -154,7 +177,7 @@ export default function DokumentiPage() {
                       <svg className="w-10 h-10 mx-auto mb-3 text-gray-200 dark:text-gray-700" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                       </svg>
-                      Nav atrasts neviens dokuments
+                      Nav atrasts neviens dokuments ar šiem filtriem
                     </td>
                   </tr>
                 ) : (
@@ -220,6 +243,7 @@ export default function DokumentiPage() {
             </table>
           </div>
         </div>
+        )}
       </div>
     </div>
   );

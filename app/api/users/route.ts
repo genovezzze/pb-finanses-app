@@ -2,9 +2,21 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '../../../lib/auth';
 import { prisma } from '../../../lib/prisma';
+import { hasRole } from '../../../lib/permissions';
+import { UserRole } from '../../../types/types';
 import bcrypt from 'bcryptjs';
 
 export async function GET() {
+  const session = await getServerSession(authOptions);
+  if (!session) return NextResponse.json({ error: 'Nav autorizācijas' }, { status: 401 });
+
+  const user = { id: session.user.id, role: session.user.role as UserRole };
+
+  // klients cannot see the user list
+  if (hasRole(user, 'klients')) {
+    return NextResponse.json({ error: 'Nav atļauts' }, { status: 403 });
+  }
+
   try {
     const users = await prisma.userProfile.findMany({ orderBy: { name: 'asc' } });
     return NextResponse.json(
@@ -19,7 +31,10 @@ export async function GET() {
 export async function POST(req: NextRequest) {
   const session = await getServerSession(authOptions);
   if (!session) return NextResponse.json({ error: 'Nav autorizācijas' }, { status: 401 });
-  if (session.user.role !== 'admin' && session.user.role !== 'menedzers') {
+
+  const user = { id: session.user.id, role: session.user.role as UserRole };
+
+  if (!hasRole(user, 'admin', 'menedzers')) {
     return NextResponse.json({ error: 'Nav atļauts' }, { status: 403 });
   }
 
@@ -31,17 +46,17 @@ export async function POST(req: NextRequest) {
     }
 
     // Managers can only create darbinieks accounts
-    if (session.user.role === 'menedzers' && role !== 'darbinieks') {
+    if (user.role === 'menedzers' && role !== 'darbinieks') {
       return NextResponse.json({ error: 'Menedžers var veidot tikai darbinieku kontus' }, { status: 403 });
     }
 
     const hashed = await bcrypt.hash(password, 10);
-    const user = await prisma.userProfile.create({
+    const created = await prisma.userProfile.create({
       data: { name, email, password: hashed, role },
     });
 
     return NextResponse.json(
-      { id: user.id, name: user.name, email: user.email, role: user.role },
+      { id: created.id, name: created.name, email: created.email, role: created.role },
       { status: 201 }
     );
   } catch (err: unknown) {

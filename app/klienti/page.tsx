@@ -1,12 +1,27 @@
 'use client';
 
 import { useState } from 'react';
+import { useSession } from 'next-auth/react';
 import TopBar from '../../components/layout/TopBar';
+import AccessDenied from '../../components/ui/AccessDenied';
 import { useApp } from '../../context/AppContext';
+import { UserRole } from '../../types/types';
 
 export default function KlientiPage() {
+  const { data: session } = useSession();
+  const role = session?.user?.role as UserRole | undefined;
+
   const { clients, documents } = useApp();
   const [search, setSearch] = useState('');
+
+  if (session && role === 'klients') {
+    return (
+      <div className="flex flex-col">
+        <TopBar title="Klienti" subtitle="" />
+        <AccessDenied message="Klientiem nav piekļuves klientu sarakstam." />
+      </div>
+    );
+  }
 
   const filtered = clients.filter((c) =>
     c.name.toLowerCase().includes(search.toLowerCase()) ||
