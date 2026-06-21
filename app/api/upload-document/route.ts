@@ -4,6 +4,7 @@ import { PutObjectCommand } from '@aws-sdk/client-s3';
 import { authOptions } from '../../../lib/auth';
 import { prisma } from '../../../lib/prisma';
 import { getS3Client, getS3Bucket, buildPublicUrl, buildStorageKey, getS3ConfigError } from '../../../lib/s3';
+import { extractDocumentData } from '../../../lib/ocr';
 
 const ALLOWED_MIME = new Set(['application/pdf', 'image/jpeg', 'image/png']);
 const MAX_BYTES = 10 * 1024 * 1024; // 10 MB
@@ -72,10 +73,13 @@ export async function POST(req: NextRequest) {
     );
   }
   if (role === 'klients') {
-    return NextResponse.json(
-      { error: 'Klientiem nav tiesību augšupielādēt dokumentus' },
-      { status: 403 }
-    );
+    const clientProfileId = (session.user as { clientProfileId?: string | null }).clientProfileId;
+    if (!clientProfileId || clientProfileId !== clientId) {
+      return NextResponse.json(
+        { error: 'Varat augšupielādēt dokumentus tikai savai uzņēmumam' },
+        { status: 403 }
+      );
+    }
   }
 
   // 8. Build storage key:  documents/{userId}/{timestamp}-{randomId}-{safeFileName}
@@ -103,7 +107,10 @@ export async function POST(req: NextRequest) {
 
   const fileUrl = buildPublicUrl(storageKey);
 
-  // 10. Create document record in Neon
+  // 10. OCR — extract document data with Claude (best-effort, non-blocking)
+  const ocr = await extractDocumentData(fileBuffer, file.type, file.name);
+
+  // 11. Create document record in Neon
   try {
     const doc = await prisma.document.create({
       data: {
@@ -114,19 +121,19 @@ export async function POST(req: NextRequest) {
         fileSize: file.size,
         clientId,
         clientName: client.name,
-        documentType: documentType as never,
-        direction: direction as never,
-        documentNumber: '',
-        date: new Date().toISOString().split('T')[0],
-        supplier: '',
-        receiver: client.name,
-        regNumber: '',
-        vatNumber: '',
-        amountWithoutVat: 0,
-        vatAmount: 0,
-        totalAmount: 0,
+        documentType: (ocr?.documentType ?? documentType) as never,
+        direction: (ocr?.direction ?? direction) as never,
+        documentNumber: ocr?.documentNumber ?? '',
+        date: ocr?.date ?? new Date().toISOString().split('T')[0],
+        supplier: ocr?.supplier ?? '',
+        receiver: ocr?.receiver ?? client.name,
+        regNumber: ocr?.regNumber ?? '',
+        vatNumber: ocr?.vatNumber ?? '',
+        amountWithoutVat: ocr?.amountWithoutVat ?? 0,
+        vatAmount: ocr?.vatAmount ?? 0,
+        totalAmount: ocr?.totalAmount ?? 0,
         currency: 'EUR',
-        status: 'sanemts',
+        status: ocr ? 'atpazits' : 'sanemts',
         assignedAccountantId: client.assignedAccountantId,
         assignedAccountantName: client.assignedAccountantName,
       },

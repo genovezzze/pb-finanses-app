@@ -2,6 +2,7 @@
 
 import { useState, useMemo } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import TopBar from '../../components/layout/TopBar';
 import StatusBadge from '../../components/ui/StatusBadge';
 import { useApp } from '../../context/AppContext';
@@ -14,6 +15,7 @@ const ALL_STATUSES: DocumentStatus[] = [
 ];
 
 export default function DokumentiPage() {
+  const router = useRouter();
   const { getFilteredDocuments, currentUser } = useApp();
   const allDocs = useMemo(() => getFilteredDocuments(), [getFilteredDocuments]);
 
@@ -152,96 +154,102 @@ export default function DokumentiPage() {
         {/* Table — only when there are documents */}
         {allDocs.length > 0 && (
         <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-card border border-gray-100 dark:border-gray-800 overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="bg-gray-50 dark:bg-gray-800 border-b border-gray-100 dark:border-gray-700">
-                  {['Dokumenta nosaukums', 'Klients / Uzņēmums', 'Tips', 'Virziens'].map((h) => (
-                    <th key={h} className="text-left px-4 py-3 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide">{h}</th>
-                  ))}
-                  <th className="text-right px-4 py-3 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide cursor-pointer hover:text-brand-dark" onClick={() => toggleSort('amount')}>
-                    Summa <SortIcon field="amount" />
-                  </th>
-                  <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide cursor-pointer hover:text-brand-dark" onClick={() => toggleSort('date')}>
-                    Datums <SortIcon field="date" />
-                  </th>
-                  <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide">Statuss</th>
-                  <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide">Grāmatvedis</th>
-                  <th className="px-4 py-3" />
+          <table className="w-full text-sm table-fixed">
+            <thead>
+              <tr className="bg-gray-50 dark:bg-gray-800 border-b border-gray-100 dark:border-gray-700">
+                <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide w-[36%]">Dokuments</th>
+                <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide w-[22%]">Klients</th>
+                <th className="text-right px-4 py-3 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide cursor-pointer hover:text-brand-dark w-[14%]" onClick={() => toggleSort('amount')}>
+                  Summa <SortIcon field="amount" />
+                </th>
+                <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide cursor-pointer hover:text-brand-dark w-[12%]" onClick={() => toggleSort('date')}>
+                  Datums <SortIcon field="date" />
+                </th>
+                <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide w-[14%]">Statuss</th>
+                <th className="w-[2%]" />
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gray-50 dark:divide-gray-800">
+              {filtered.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="text-center py-12 text-gray-400 dark:text-gray-500">
+                    <svg className="w-10 h-10 mx-auto mb-3 text-gray-200 dark:text-gray-700" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                    </svg>
+                    Nav atrasts neviens dokuments ar šiem filtriem
+                  </td>
                 </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-50 dark:divide-gray-800">
-                {filtered.length === 0 ? (
-                  <tr>
-                    <td colSpan={9} className="text-center py-12 text-gray-400 dark:text-gray-500">
-                      <svg className="w-10 h-10 mx-auto mb-3 text-gray-200 dark:text-gray-700" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                      </svg>
-                      Nav atrasts neviens dokuments ar šiem filtriem
+              ) : (
+                filtered.map((doc) => (
+                  <tr key={doc.id} onClick={() => router.push(`/dokumenti/${doc.id}`)} className="hover:bg-gray-50/70 dark:hover:bg-gray-800/50 transition-colors group cursor-pointer">
+
+                    {/* Dokuments: filename + number + type + direction badges */}
+                    <td className="px-4 py-3">
+                      <div className="flex items-center gap-2.5">
+                        <div className="w-7 h-7 bg-gray-100 dark:bg-gray-800 rounded-lg flex items-center justify-center flex-shrink-0 group-hover:bg-brand-pale dark:group-hover:bg-brand-dark/20">
+                          <svg className="w-3.5 h-3.5 text-gray-400 group-hover:text-brand-dark dark:group-hover:text-brand-light" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                          </svg>
+                        </div>
+                        <div className="min-w-0">
+                          <p className="font-medium text-gray-900 dark:text-gray-100 truncate leading-tight">{doc.fileName}</p>
+                          <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
+                            {doc.documentNumber && (
+                              <span className="text-xs text-gray-400 dark:text-gray-500">#{doc.documentNumber}</span>
+                            )}
+                            <span className="text-xs text-gray-500 dark:text-gray-400 bg-gray-100 dark:bg-gray-800 px-1.5 py-0.5 rounded font-medium">
+                              {DOCTYPE_LABELS[doc.documentType]}
+                            </span>
+                            <span className={`text-xs font-medium px-1.5 py-0.5 rounded ${doc.direction === 'debitors' ? 'bg-blue-50 text-blue-600 dark:bg-blue-900/30 dark:text-blue-400' : 'bg-purple-50 text-purple-600 dark:bg-purple-900/30 dark:text-purple-400'}`}>
+                              {DIRECTION_LABELS[doc.direction]}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    </td>
+
+                    {/* Klients */}
+                    <td className="px-4 py-3">
+                      <p className="text-sm font-medium text-gray-800 dark:text-gray-200 truncate leading-tight">{doc.clientName}</p>
+                      <div className="flex items-center gap-1.5 mt-0.5">
+                        <div className="w-4 h-4 rounded-full bg-brand-dark flex items-center justify-center flex-shrink-0">
+                          <span className="text-white text-xs font-bold" style={{ fontSize: '9px' }}>{doc.assignedAccountantName.charAt(0)}</span>
+                        </div>
+                        <span className="text-xs text-gray-400 dark:text-gray-500 truncate">{doc.assignedAccountantName.split(' ')[0]}</span>
+                      </div>
+                    </td>
+
+                    {/* Summa */}
+                    <td className="px-4 py-3 text-right">
+                      <span className={`text-sm font-semibold ${doc.totalAmount < 0 ? 'text-red-600 dark:text-red-400' : 'text-gray-900 dark:text-gray-100'}`}>
+                        {formatCurrency(doc.totalAmount)}
+                      </span>
+                    </td>
+
+                    {/* Datums */}
+                    <td className="px-4 py-3">
+                      <span className="text-sm text-gray-600 dark:text-gray-400">{formatDate(doc.date)}</span>
+                    </td>
+
+                    {/* Statuss */}
+                    <td className="px-4 py-3">
+                      <StatusBadge status={doc.status} size="sm" />
+                    </td>
+
+                    {/* Link */}
+                    <td className="px-3 py-3">
+                      <Link href={`/dokumenti/${doc.id}`}
+                        className="w-7 h-7 flex items-center justify-center rounded-lg text-gray-300 dark:text-gray-600 hover:text-brand-dark hover:bg-brand-pale dark:hover:bg-brand-dark/20 dark:hover:text-brand-light transition-colors">
+                        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                        </svg>
+                      </Link>
                     </td>
                   </tr>
-                ) : (
-                  filtered.map((doc) => (
-                    <tr key={doc.id} className="hover:bg-gray-50/70 dark:hover:bg-gray-800/50 transition-colors group">
-                      <td className="px-4 py-3">
-                        <div className="flex items-center gap-2.5">
-                          <div className="w-7 h-7 bg-gray-100 dark:bg-gray-800 rounded-lg flex items-center justify-center flex-shrink-0 group-hover:bg-brand-pale dark:group-hover:bg-brand-dark/20">
-                            <svg className="w-3.5 h-3.5 text-gray-400 dark:text-gray-500 group-hover:text-brand-dark dark:group-hover:text-brand-light" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                            </svg>
-                          </div>
-                          <div>
-                            <p className="font-medium text-gray-900 dark:text-gray-100 text-sm">{doc.fileName}</p>
-                            {doc.documentNumber && <p className="text-xs text-gray-400 dark:text-gray-500">#{doc.documentNumber}</p>}
-                          </div>
-                        </div>
-                      </td>
-                      <td className="px-4 py-3">
-                        <p className="text-sm font-medium text-gray-800 dark:text-gray-200">{doc.clientName}</p>
-                        <p className="text-xs text-gray-400 dark:text-gray-500">{doc.regNumber}</p>
-                      </td>
-                      <td className="px-4 py-3">
-                        <span className="text-xs text-gray-600 dark:text-gray-400 bg-gray-100 dark:bg-gray-800 px-2 py-1 rounded-lg font-medium">
-                          {DOCTYPE_LABELS[doc.documentType]}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3">
-                        <span className={`text-xs font-medium px-2 py-1 rounded-lg ${doc.direction === 'debitors' ? 'bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400' : 'bg-purple-50 text-purple-700 dark:bg-purple-900/30 dark:text-purple-400'}`}>
-                          {DIRECTION_LABELS[doc.direction]}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3 text-right">
-                        <span className={`text-sm font-semibold ${doc.totalAmount < 0 ? 'text-red-600 dark:text-red-400' : 'text-gray-900 dark:text-gray-100'}`}>
-                          {formatCurrency(doc.totalAmount)}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3">
-                        <span className="text-sm text-gray-600 dark:text-gray-400">{formatDate(doc.date)}</span>
-                      </td>
-                      <td className="px-4 py-3"><StatusBadge status={doc.status} size="sm" /></td>
-                      <td className="px-4 py-3">
-                        <div className="flex items-center gap-1.5">
-                          <div className="w-5 h-5 rounded-full bg-brand-dark flex items-center justify-center">
-                            <span className="text-white text-xs font-bold">{doc.assignedAccountantName.charAt(0)}</span>
-                          </div>
-                          <span className="text-xs text-gray-600 dark:text-gray-400">{doc.assignedAccountantName.split(' ')[0]}</span>
-                        </div>
-                      </td>
-                      <td className="px-4 py-3">
-                        <Link href={`/dokumenti/${doc.id}`}
-                          className="flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-brand-dark dark:text-brand-light bg-brand-pale dark:bg-brand-dark/20 rounded-lg hover:bg-brand-light/20 transition-colors">
-                          Skatīt
-                          <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                          </svg>
-                        </Link>
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
+                ))
+              )}
+            </tbody>
+          </table>
         </div>
         )}
       </div>

@@ -5,11 +5,11 @@ import { prisma } from './prisma';
 import { UserRole } from '../types/types';
 
 declare module 'next-auth' {
-  interface User { role: UserRole; }
-  interface Session { user: { id: string; name: string; email: string; role: UserRole } }
+  interface User { role: UserRole; clientProfileId?: string | null; }
+  interface Session { user: { id: string; name: string; email: string; role: UserRole; clientProfileId?: string | null } }
 }
 declare module 'next-auth/jwt' {
-  interface JWT { id: string; role: UserRole; }
+  interface JWT { id: string; role: UserRole; clientProfileId?: string | null; }
 }
 
 export const authOptions: NextAuthOptions = {
@@ -31,7 +31,7 @@ export const authOptions: NextAuthOptions = {
         const valid = await bcrypt.compare(credentials.password, user.password);
         if (!valid) return null;
 
-        return { id: user.id, name: user.name, email: user.email, role: user.role as UserRole };
+        return { id: user.id, name: user.name, email: user.email, role: user.role as UserRole, clientProfileId: user.clientProfileId };
       },
     }),
   ],
@@ -42,6 +42,7 @@ export const authOptions: NextAuthOptions = {
         token.name = user.name;
         token.email = user.email;
         token.role = (user as { role: UserRole }).role;
+        token.clientProfileId = (user as { clientProfileId?: string | null }).clientProfileId;
       }
       return token;
     },
@@ -51,6 +52,7 @@ export const authOptions: NextAuthOptions = {
         name: token.name ?? '',
         email: token.email ?? '',
         role: token.role,
+        clientProfileId: token.clientProfileId,
       };
       return session;
     },

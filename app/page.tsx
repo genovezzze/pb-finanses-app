@@ -96,10 +96,12 @@ export default function DashboardPage() {
             color="text-gray-700 dark:text-gray-300" bgColor="bg-gray-100 dark:bg-gray-800"
             icon={<svg className="w-5 h-5 text-gray-500 dark:text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>}
           />
-          <StatCard title="Gatavi eksportam" value={stats.eksportam} href="/eksports"
-            color="text-green-700 dark:text-green-400" bgColor="bg-green-50 dark:bg-green-900/30"
-            icon={<svg className="w-5 h-5 text-green-600 dark:text-green-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4" /></svg>}
-          />
+          {currentUser?.role !== 'klients' && (
+            <StatCard title="Gatavi eksportam" value={stats.eksportam} href="/eksports"
+              color="text-green-700 dark:text-green-400" bgColor="bg-green-50 dark:bg-green-900/30"
+              icon={<svg className="w-5 h-5 text-green-600 dark:text-green-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4" /></svg>}
+            />
+          )}
         </div>
 
         {/* Total value card */}
@@ -119,7 +121,7 @@ export default function DashboardPage() {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className={`grid grid-cols-1 gap-6 ${currentUser?.role !== 'klients' ? 'lg:grid-cols-2' : ''}`}>
           {/* Recent documents */}
           <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-card border border-gray-100 dark:border-gray-800 p-5">
             <div className="flex items-center justify-between mb-4">
@@ -152,6 +154,7 @@ export default function DashboardPage() {
           </div>
 
           {/* Quick actions */}
+          {currentUser?.role !== 'klients' && (
           <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-card border border-gray-100 dark:border-gray-800 p-5">
             <h2 className="font-semibold text-gray-900 dark:text-gray-100 mb-4">Ātrās darbības</h2>
             <div className="space-y-3">
@@ -208,9 +211,11 @@ export default function DashboardPage() {
               </Link>
             </div>
           </div>
+          )}
         </div>
 
         {/* Future Development */}
+        {currentUser?.role !== 'klients' && (
         <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-card border border-gray-100 dark:border-gray-800 p-5">
           <div className="flex items-center gap-3 mb-5">
             <div className="w-8 h-8 bg-brand-pale dark:bg-brand-dark/20 rounded-lg flex items-center justify-center">
@@ -236,6 +241,7 @@ export default function DashboardPage() {
             ))}
           </div>
         </div>
+        )}
       </div>
     </div>
   );

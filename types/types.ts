@@ -90,7 +90,7 @@ export const DIRECTION_LABELS: Record<DocumentDirection, string> = {
 
 export const ROLE_LABELS: Record<UserRole, string> = {
   admin: 'Administrators',
-  menedzers: 'Menedžers',
+  menedzers: 'Vadītāja',
   darbinieks: 'Darbinieks',
   klients: 'Klients',
 };

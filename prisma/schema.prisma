@@ -37,13 +37,14 @@ enum DocumentDirection {
 }
 
 model UserProfile {
-  id              String   @id @default(cuid())
+  id              String    @id @default(cuid())
   name            String
   role            UserRole
-  email           String   @unique
+  email           String    @unique
   password        String
-  clientProfileId String?  @map("client_profile_id")
-  createdAt       DateTime @default(now()) @map("created_at")
+  clientProfileId String?   @map("client_profile_id")
+  lastSeenAt      DateTime? @map("last_seen_at")
+  createdAt       DateTime  @default(now()) @map("created_at")
 
   clientProfile     Client?                  @relation("ClientUser", fields: [clientProfileId], references: [id])
   assignedDocuments Document[]               @relation("AssignedAccountant")

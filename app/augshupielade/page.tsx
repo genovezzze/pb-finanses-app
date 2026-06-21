@@ -1,9 +1,8 @@
 'use client';
 
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { useSession } from 'next-auth/react';
 import TopBar from '../../components/layout/TopBar';
-import AccessDenied from '../../components/ui/AccessDenied';
 import { useApp } from '../../context/AppContext';
 import { DocumentType, DocumentDirection, PBDocument } from '../../types/types';
 import { UserRole } from '../../types/types';
@@ -35,22 +34,14 @@ function uploadWithProgress(
 export default function AugshupieladePage() {
   const { data: session } = useSession();
   const role = session?.user?.role as UserRole | undefined;
-
+  const isKlients = role === 'klients';
+  const ownClientId = (session?.user as { clientProfileId?: string | null })?.clientProfileId ?? '';
   const { clients, refreshDocuments } = useApp();
 
-  if (session && role === 'klients') {
-    return (
-      <div className="flex flex-col">
-        <TopBar title="Augšupielāde" subtitle="" />
-        <AccessDenied message="Klientiem nav atļauts augšupielādēt dokumentus." />
-      </div>
-    );
-  }
   const fileInputRef = useRef<HTMLInputElement>(null);
-
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [isDragging, setIsDragging] = useState(false);
-  const [clientId, setClientId] = useState('');
+  const [clientId, setClientId] = useState(isKlients ? ownClientId : '');
   const [docType, setDocType] = useState<DocumentType>('rekins');
   const [direction, setDirection] = useState<DocumentDirection>('kreditors');
   const [submitted, setSubmitted] = useState(false);
@@ -58,6 +49,10 @@ export default function AugshupieladePage() {
   const [isLoading, setIsLoading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
   const [errors, setErrors] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    if (isKlients && ownClientId) setClientId(ownClientId);
+  }, [isKlients, ownClientId]);
 
   const handleFileDrop = (e: React.DragEvent) => {
     e.preventDefault();
@@ -137,10 +132,9 @@ export default function AugshupieladePage() {
     <div className="flex flex-col">
       <TopBar title="Augšupielāde" subtitle="Pievienojiet jaunu dokumentu apstrādei" />
 
-      <div className="flex-1 p-6 max-w-2xl">
+      <div className="flex-1 p-6">
         {submitted ? (
-          /* ── Success screen ─────────────────────────────────────────── */
-          <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-card border border-gray-100 dark:border-gray-800 p-8 text-center">
+          <div className="max-w-xl mx-auto bg-white dark:bg-gray-900 rounded-2xl shadow-card border border-gray-100 dark:border-gray-800 p-8 text-center">
             <div className="w-16 h-16 bg-green-100 dark:bg-green-900/30 rounded-full flex items-center justify-center mx-auto mb-4">
               <svg className="w-8 h-8 text-green-600 dark:text-green-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
@@ -185,11 +179,10 @@ export default function AugshupieladePage() {
             </div>
           </div>
         ) : (
-          /* ── Upload form ────────────────────────────────────────────── */
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form onSubmit={handleSubmit} className="max-w-xl mx-auto space-y-4">
 
-            {/* Storage not configured warning */}
-            {errors.submit?.includes('S3') || errors.submit?.includes('konfigurēts') ? (
+            {/* Storage warning */}
+            {(errors.submit?.includes('S3') || errors.submit?.includes('konfigurēts')) && (
               <div className="bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-700 rounded-2xl p-4 flex items-start gap-3">
                 <svg className="w-5 h-5 text-amber-600 dark:text-amber-400 flex-shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
@@ -202,7 +195,7 @@ export default function AugshupieladePage() {
                   </p>
                 </div>
               </div>
-            ) : null}
+            )}
 
             {/* File drop zone */}
             <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-card border border-gray-100 dark:border-gray-800 p-5">
@@ -212,7 +205,7 @@ export default function AugshupieladePage() {
                 onDragLeave={() => setIsDragging(false)}
                 onDrop={handleFileDrop}
                 onClick={() => !isLoading && fileInputRef.current?.click()}
-                className={`border-2 border-dashed rounded-xl p-8 cursor-pointer text-center transition-all ${
+                className={`border-2 border-dashed rounded-xl p-10 cursor-pointer text-center transition-all ${
                   isLoading ? 'pointer-events-none opacity-60'
                     : isDragging ? 'border-brand-light bg-brand-pale dark:bg-brand-dark/20'
                     : errors.file ? 'border-red-300 dark:border-red-700 bg-red-50 dark:bg-red-900/10'
@@ -260,25 +253,34 @@ export default function AugshupieladePage() {
             <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-card border border-gray-100 dark:border-gray-800 p-5">
               <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-4">Dokumenta informācija</h3>
               <div className="space-y-4">
-                <div>
-                  <label className="block text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-1.5">
-                    Klients <span className="text-red-400">*</span>
-                  </label>
-                  <select
-                    value={clientId}
-                    onChange={(e) => { setClientId(e.target.value); setErrors((p) => { const n = { ...p }; delete n.client; return n; }); }}
-                    className={`w-full px-3 py-2.5 text-sm border rounded-xl outline-none focus:ring-2 focus:ring-brand-light bg-white dark:bg-gray-800 dark:text-gray-100 transition-all ${errors.client ? 'border-red-300 dark:border-red-700' : 'border-gray-200 dark:border-gray-700'}`}
-                  >
-                    <option value="">— Izvēlieties klientu —</option>
-                    {clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-                  </select>
-                  {errors.client && <p className="text-xs text-red-500 mt-1">{errors.client}</p>}
-                  {clientId && (
-                    <p className="text-xs text-gray-400 dark:text-gray-500 mt-1">
-                      Atbildīgais grāmatvedis: <strong className="text-gray-600 dark:text-gray-300">{clients.find((c) => c.id === clientId)?.assignedAccountantName}</strong>
+                {isKlients ? (
+                  <div>
+                    <label className="block text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-1.5">Klients</label>
+                    <p className="px-3 py-2.5 text-sm border border-gray-200 dark:border-gray-700 rounded-xl bg-gray-50 dark:bg-gray-800 text-gray-700 dark:text-gray-300">
+                      {clients.find((c) => c.id === clientId)?.name ?? '—'}
                     </p>
-                  )}
-                </div>
+                  </div>
+                ) : (
+                  <div>
+                    <label className="block text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-1.5">
+                      Klients <span className="text-red-400">*</span>
+                    </label>
+                    <select
+                      value={clientId}
+                      onChange={(e) => { setClientId(e.target.value); setErrors((p) => { const n = { ...p }; delete n.client; return n; }); }}
+                      className={`w-full px-3 py-2.5 text-sm border rounded-xl outline-none focus:ring-2 focus:ring-brand-light bg-white dark:bg-gray-800 dark:text-gray-100 transition-all ${errors.client ? 'border-red-300 dark:border-red-700' : 'border-gray-200 dark:border-gray-700'}`}
+                    >
+                      <option value="">— Izvēlieties klientu —</option>
+                      {clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                    </select>
+                    {errors.client && <p className="text-xs text-red-500 mt-1">{errors.client}</p>}
+                    {clientId && (
+                      <p className="text-xs text-gray-400 dark:text-gray-500 mt-1">
+                        Atbildīgais grāmatvedis: <strong className="text-gray-600 dark:text-gray-300">{clients.find((c) => c.id === clientId)?.assignedAccountantName}</strong>
+                      </p>
+                    )}
+                  </div>
+                )}
 
                 <div>
                   <label className="block text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-1.5">Dokumenta tips</label>
@@ -313,7 +315,7 @@ export default function AugshupieladePage() {
               </div>
             </div>
 
-            {/* General error (non-S3) */}
+            {/* General error */}
             {errors.submit && !errors.submit.includes('konfigurēts') && (
               <div className="flex items-center gap-2 text-sm text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/20 rounded-xl px-4 py-3 border border-red-100 dark:border-red-800">
                 <svg className="w-4 h-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -323,7 +325,7 @@ export default function AugshupieladePage() {
               </div>
             )}
 
-            {/* Upload progress bar */}
+            {/* Upload progress */}
             {isLoading && (
               <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-100 dark:border-gray-800 p-4">
                 <div className="flex items-center justify-between mb-2">
@@ -333,10 +335,7 @@ export default function AugshupieladePage() {
                   <span className="text-xs font-bold text-brand-dark dark:text-brand-light">{uploadProgress}%</span>
                 </div>
                 <div className="w-full bg-gray-100 dark:bg-gray-800 rounded-full h-2">
-                  <div
-                    className="bg-brand-dark h-2 rounded-full transition-all duration-300"
-                    style={{ width: `${uploadProgress}%` }}
-                  />
+                  <div className="bg-brand-dark h-2 rounded-full transition-all duration-300" style={{ width: `${uploadProgress}%` }} />
                 </div>
               </div>
             )}

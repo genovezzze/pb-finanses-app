@@ -1,11 +1,13 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useSession } from 'next-auth/react';
 import TopBar from '../../components/layout/TopBar';
 import Modal from '../../components/ui/Modal';
 import { useApp } from '../../context/AppContext';
 import { ROLE_LABELS, UserRole } from '../../types/types';
+
+type UserRow = { id: string; name: string; email: string; role: UserRole };
 
 const integrationItems = [
   { name: 'Jumis Pro API', desc: 'Tiešā savienojuma konfigurācija ar Jumis Pro grāmatvedības sistēmu', status: 'Plānots', icon: '⚡' },
@@ -20,6 +22,49 @@ export default function IestatijumiPage() {
   const { refreshDocuments } = useApp();
   const user = session?.user;
   const canManageTestData = user?.role === 'admin' || user?.role === 'menedzers';
+  const canManageUsers = user?.role === 'admin' || user?.role === 'menedzers';
+
+  // Workers list & create form
+  const [workers, setWorkers] = useState<UserRow[]>([]);
+  const [showCreateForm, setShowCreateForm] = useState(false);
+  const [wName, setWName] = useState('');
+  const [wEmail, setWEmail] = useState('');
+  const [wPassword, setWPassword] = useState('');
+  const [wLoading, setWLoading] = useState(false);
+  const [wError, setWError] = useState('');
+  const [wSuccess, setWSuccess] = useState('');
+
+  useEffect(() => {
+    if (!canManageUsers) return;
+    fetch('/api/users')
+      .then((r) => r.json())
+      .then((all: UserRow[]) => setWorkers(all.filter((u) => u.role === 'darbinieks')))
+      .catch(() => {});
+  }, [canManageUsers]);
+
+  const handleCreateWorker = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setWError('');
+    setWSuccess('');
+    setWLoading(true);
+    try {
+      const res = await fetch('/api/users', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: wName, email: wEmail, password: wPassword, role: 'darbinieks' }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? 'Kļūda');
+      setWorkers((prev) => [...prev, data]);
+      setWSuccess(`Darbinieks "${data.name}" veiksmīgi pievienots!`);
+      setWName(''); setWEmail(''); setWPassword('');
+      setShowCreateForm(false);
+    } catch (err) {
+      setWError(err instanceof Error ? err.message : 'Neizdevās izveidot darbinieku');
+    } finally {
+      setWLoading(false);
+    }
+  };
 
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -182,6 +227,138 @@ export default function IestatijumiPage() {
             </button>
           </form>
         </div>
+
+        {/* Workers management — admin / menedzers only */}
+        {canManageUsers && (
+          <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-card border border-gray-100 dark:border-gray-800 p-5">
+            <div className="flex items-center justify-between mb-4">
+              <div className="flex items-center gap-2">
+                <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-300">Darbinieki</h3>
+                <span className="text-xs text-brand-dark bg-brand-pale dark:bg-brand-dark/20 dark:text-brand-light px-2 py-0.5 rounded-full font-medium">
+                  {workers.length}
+                </span>
+              </div>
+              <button
+                onClick={() => { setShowCreateForm((v) => !v); setWError(''); setWSuccess(''); }}
+                className="flex items-center gap-1.5 px-3 py-1.5 bg-brand-dark text-white text-xs font-semibold rounded-xl hover:bg-brand-mid transition-colors"
+              >
+                <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 4v16m8-8H4" />
+                </svg>
+                Pievienot darbinieku
+              </button>
+            </div>
+
+            {/* Success message */}
+            {wSuccess && (
+              <div className="flex items-center gap-2 text-sm text-green-700 dark:text-green-400 bg-green-50 dark:bg-green-900/20 rounded-xl px-3 py-2.5 mb-4 border border-green-100 dark:border-green-800">
+                <svg className="w-4 h-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                </svg>
+                {wSuccess}
+              </div>
+            )}
+
+            {/* Create form */}
+            {showCreateForm && (
+              <form onSubmit={handleCreateWorker} className="mb-5 p-4 bg-gray-50 dark:bg-gray-800 rounded-xl border border-gray-100 dark:border-gray-700 space-y-3">
+                <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide">Jauns darbinieks</p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">Vārds Uzvārds</label>
+                    <input
+                      type="text"
+                      value={wName}
+                      onChange={(e) => setWName(e.target.value)}
+                      placeholder="Piem. Jānis Bērziņš"
+                      required
+                      className="w-full px-3 py-2 text-sm border border-gray-200 dark:border-gray-600 rounded-xl outline-none focus:ring-2 focus:ring-brand-light bg-white dark:bg-gray-900 dark:text-gray-100 transition-all"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">E-pasta adrese</label>
+                    <input
+                      type="email"
+                      value={wEmail}
+                      onChange={(e) => setWEmail(e.target.value)}
+                      placeholder="janis@pbfinanses.lv"
+                      required
+                      className="w-full px-3 py-2 text-sm border border-gray-200 dark:border-gray-600 rounded-xl outline-none focus:ring-2 focus:ring-brand-light bg-white dark:bg-gray-900 dark:text-gray-100 transition-all"
+                    />
+                  </div>
+                </div>
+                <div className="sm:w-1/2">
+                  <label className="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">Parole</label>
+                  <input
+                    type="password"
+                    value={wPassword}
+                    onChange={(e) => setWPassword(e.target.value)}
+                    placeholder="Vismaz 6 simboli"
+                    required
+                    minLength={6}
+                    className="w-full px-3 py-2 text-sm border border-gray-200 dark:border-gray-600 rounded-xl outline-none focus:ring-2 focus:ring-brand-light bg-white dark:bg-gray-900 dark:text-gray-100 transition-all"
+                  />
+                </div>
+
+                {wError && (
+                  <div className="flex items-center gap-2 text-sm text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/20 rounded-xl px-3 py-2 border border-red-100 dark:border-red-800">
+                    <svg className="w-4 h-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    {wError}
+                  </div>
+                )}
+
+                <div className="flex gap-2 pt-1">
+                  <button
+                    type="submit"
+                    disabled={wLoading}
+                    className="px-4 py-2 bg-brand-dark text-white text-sm font-semibold rounded-xl hover:bg-brand-mid transition-colors disabled:opacity-60 disabled:cursor-not-allowed flex items-center gap-2"
+                  >
+                    {wLoading ? (
+                      <>
+                        <svg className="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
+                          <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                          <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+                        </svg>
+                        Izveido...
+                      </>
+                    ) : 'Izveidot darbinieku'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { setShowCreateForm(false); setWError(''); }}
+                    className="px-4 py-2 text-sm text-gray-600 dark:text-gray-400 border border-gray-200 dark:border-gray-700 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
+                  >
+                    Atcelt
+                  </button>
+                </div>
+              </form>
+            )}
+
+            {/* Workers list */}
+            {workers.length > 0 ? (
+              <div className="space-y-2">
+                {workers.map((w) => (
+                  <div key={w.id} className="flex items-center gap-3 px-3 py-2.5 rounded-xl bg-gray-50 dark:bg-gray-800 border border-gray-100 dark:border-gray-700">
+                    <div className="w-8 h-8 rounded-full bg-brand-dark flex items-center justify-center flex-shrink-0">
+                      <span className="text-white text-xs font-bold">{w.name.charAt(0)}</span>
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-medium text-gray-800 dark:text-gray-200 truncate">{w.name}</p>
+                      <p className="text-xs text-gray-400 dark:text-gray-500 truncate">{w.email}</p>
+                    </div>
+                    <span className="text-xs text-gray-400 dark:text-gray-500 bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-700 px-2 py-0.5 rounded-lg flex-shrink-0">
+                      Grāmatvedis
+                    </span>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="text-sm text-gray-400 dark:text-gray-500 text-center py-4">Nav pievienotu darbinieku.</p>
+            )}
+          </div>
+        )}
 
         {/* System info */}
         <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-card border border-gray-100 dark:border-gray-800 p-5">

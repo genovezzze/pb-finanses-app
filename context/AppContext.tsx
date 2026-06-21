@@ -54,6 +54,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     if (session) loadAll();
   }, [session, loadAll]);
 
+  // Ping to update lastSeenAt every 2 minutes
+  useEffect(() => {
+    if (!session) return;
+    const ping = () => fetch('/api/auth/ping', { method: 'POST' }).catch(() => {});
+    ping();
+    const interval = setInterval(ping, 2 * 60 * 1000);
+    return () => clearInterval(interval);
+  }, [session]);
+
   const refreshDocuments = useCallback(async () => {
     const res = await fetch('/api/documents');
     if (res.ok) setDocuments(await res.json());

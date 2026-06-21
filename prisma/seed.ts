@@ -37,8 +37,8 @@ async function main() {
   });
   await prisma.userProfile.create({
     data: {
-      id: 'u2', name: 'Māris Ozols', role: 'menedzers',
-      email: 'maris@pbfinanses.lv', password: await hash('Parole123!'),
+      id: 'u2', name: 'Agnese Pastare', role: 'menedzers',
+      email: 'agnese@pbfinanses.lv', password: await hash('Parole123!'),
     },
   });
   const u3 = await prisma.userProfile.create({
@@ -256,7 +256,7 @@ async function main() {
   console.log('');
   console.log('Pieteikšanās dati:');
   console.log('  admin@pbfinanses.lv          / Parole123!  (admin)');
-  console.log('  maris@pbfinanses.lv          / Parole123!  (menedzers)');
+  console.log('  agnese@pbfinanses.lv         / Parole123!  (menedzers/vadītāja)');
   console.log('  liga@pbfinanses.lv           / Parole123!  (darbinieks)');
   console.log('  agris@pbfinanses.lv          / Parole123!  (darbinieks)');
   console.log('  klients@baltictrade.lv       / Parole123!  (klients → SIA Baltic Trade)');

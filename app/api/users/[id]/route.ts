@@ -66,6 +66,15 @@ export async function DELETE(
   }
 
   try {
+    const docCount = await prisma.document.count({ where: { assignedAccountantId: params.id } });
+    if (docCount > 0) {
+      return NextResponse.json({
+        error: `Nevar dzēst — darbiniekam ir ${docCount} piesaistīti dokumenti. Vispirms pārsaistiet dokumentus.`,
+      }, { status: 409 });
+    }
+
+    await prisma.documentStatusHistory.deleteMany({ where: { changedById: params.id } });
+    await prisma.securityAuditLog.deleteMany({ where: { userId: params.id } });
     await prisma.userProfile.delete({ where: { id: params.id } });
     return NextResponse.json({ ok: true });
   } catch (err) {
