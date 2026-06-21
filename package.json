@@ -7,6 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
+    "postinstall": "prisma generate",
     "db:seed": "npx prisma db seed",
     "seed:documents": "tsx prisma/seed-documents.ts"
   },
