@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
+import { Prisma } from '@prisma/client';
 import { authOptions } from '../../../../lib/auth';
 import { prisma } from '../../../../lib/prisma';
 
@@ -16,7 +17,7 @@ export async function POST() {
 
   try {
     // Transakcija — vai viss, vai nekas
-    const result = await prisma.$transaction(async (tx) => {
+    const result = await prisma.$transaction(async (tx: Prisma.TransactionClient) => {
       const history = await tx.documentStatusHistory.deleteMany();
       const fields   = await tx.documentField.deleteMany();
       const docs     = await tx.document.deleteMany();
